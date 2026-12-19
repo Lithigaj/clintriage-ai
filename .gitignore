@@ -1,0 +1,10 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# macOS system files
+.DS_Store
+
+# Editor / local tooling
+.vscode/

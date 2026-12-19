@@ -1,0 +1,409 @@
+{
+  "name": "ClinTriage AI — Clinical Patient Intake & Red-Flag Router",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Clinic Pre-Visit Patient Intake",
+        "formDescription": "Please share your symptoms before your consultation",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Patient Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Age",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Chief Complaint & Symptoms",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Duration & Existing Conditions"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "100eb184-d2e0-4735-864d-47e11becb23b",
+      "name": "On form submission",
+      "webhookId": "0c194db6-b2a0-4932-9b0f-9ffee297a5f5"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3db86526-b14c-4f0f-b87b-954f86c5a719",
+              "name": "patient_name",
+              "value": "={{ $json['Patient Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a7969ff4-a0f1-46e6-889d-1cc3d7bf73df",
+              "name": "age",
+              "value": "={{ $json.Age }}",
+              "type": "number"
+            },
+            {
+              "id": "3f0b85f1-a84d-4469-a224-d8bca2dab163",
+              "name": "phone",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "number"
+            },
+            {
+              "id": "914b5f1f-e342-42d7-a05f-3758c0bd66a3",
+              "name": "symptoms",
+              "value": "={{ $json['Chief Complaint & Symptoms'] }}",
+              "type": "string"
+            },
+            {
+              "id": "2dfe529f-647a-40a0-9ee9-877d7846195f",
+              "name": "history",
+              "value": "={{ $json['Duration & Existing Conditions'] ||'None reported'}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e8bd6a39-331e-48c1-97e3-999792bd3e24",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze this outpatient intake submission and return ONLY valid JSON with no markdown backticks:\nPatient: {{ $json.patient_name }}, Age: {{ $json.age }}\nSymptoms: {{ $json.symptoms }}\nDuration/History: {{ $json.history }}\n\nReturn strictly this JSON schema:\n{\n  \"urgency_level\": \"URGENT_RED_FLAG or ROUTINE\",\n  \"clinical_summary\": \"2-sentence crisp outpatient summary for the physician\",\n  \"detected_red_flags\": [\"list specific red-flag symptoms or empty array if none\"],\n  \"suggested_action\": \"Page nurse immediately for vitals/ECG OR Place in standard queue\"\n}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "fb9c7ed3-19f1-41a3-9a21-ef4e95c9938a",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        208
+      ],
+      "id": "1d87e134-1b0b-43a8-88e2-4d1a4e5428eb",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "SaarEt6ViLaDxiSo",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f2f17b84-d865-4301-8e47-584b61619bd9",
+              "name": "=urgency_level",
+              "value": "={{JSON.parse($json.text).urgency_level}}",
+              "type": "string"
+            },
+            {
+              "id": "dde9fc12-5930-4e9f-ac9d-61a784ce43d1",
+              "name": "clinical_summary",
+              "value": "={{JSON.parse($json.text).clinical_summary}}",
+              "type": "string"
+            },
+            {
+              "id": "7a331a3d-80fd-4f6e-a07d-e147ea9790d8",
+              "name": "detected_red_flags",
+              "value": "={{JSON.parse($json.text).detected_red_flags}}",
+              "type": "array"
+            },
+            {
+              "id": "960d73e0-2305-4cb4-936e-4380e38bfb93",
+              "name": "suggested_action",
+              "value": "={{JSON.parse($json.text).suggested_action}}",
+              "type": "string"
+            },
+            {
+              "id": "f609a18d-2016-4ef8-9403-7be04cc232b3",
+              "name": "patient_name",
+              "value": "={{ $('Edit Fields').item.json.patient_name }}",
+              "type": "string"
+            },
+            {
+              "id": "750a6385-b34c-4e38-91ab-2fc69ce9d643",
+              "name": "age",
+              "value": "={{ $('Edit Fields').item.json.age }}",
+              "type": "number"
+            },
+            {
+              "id": "fa85b34e-bac9-428a-9468-fbf0c952cdb0",
+              "name": "phone",
+              "value": "={{ $('Edit Fields').item.json.phone }}",
+              "type": "number"
+            },
+            {
+              "id": "76273f89-d569-41ca-abc0-131b967c02b5",
+              "name": "symptoms",
+              "value": "={{ $('Edit Fields').item.json.symptoms }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        800,
+        0
+      ],
+      "id": "3b57729f-abb3-4cf6-b3db-b447466d8ebc",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "patient_name",
+              "value": "={{ $json.patient_name }}"
+            },
+            {
+              "name": "age",
+              "value": "={{ $json.age }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $json.phone }}"
+            },
+            {
+              "name": "symptoms",
+              "value": "={{ $json.symptoms }}"
+            },
+            {
+              "name": "urgency_level",
+              "value": "={{ $json.urgency_level }}"
+            },
+            {
+              "name": "clinical_summary",
+              "value": "={{ $json.clinical_summary }}"
+            },
+            {
+              "name": "detected_red_flags",
+              "value": "={{ $json.detected_red_flags.join(', ') }}"
+            },
+            {
+              "name": "suggested_action",
+              "value": "={{ $json.suggested_action }}"
+            },
+            {
+              "name": "send_alert",
+              "value": "={{ $json.urgency_level === 'URGENT_RED_FLAG' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "093a696d-107d-4865-9358-e93a8baee060",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "26d5c1c8-5719-4c6f-97dd-ce854553051c",
+              "leftValue": "={{ $('Edit Fields1').item.json.urgency_level }}",
+              "rightValue": "URGENT_RED_FLAG",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "f6052d59-b692-4643-b8a8-930bb434fe1c",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        -64
+      ],
+      "id": "aa4e0d32-3820-473d-906d-1616e7e9cfdf",
+      "name": "Urgent Red-Flag Alert Sent"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        96
+      ],
+      "id": "321ca846-ca97-4655-bfc7-768270deb16a",
+      "name": "Routine Queue Logged"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Urgent Red-Flag Alert Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Routine Queue Logged",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9f64b97c-86c8-402d-852b-ad9e2991e81b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "96f241808f0535ef22f760629537e9a3c80814f0575fcf9681a83c106f1f6ab1"
+  },
+  "nodeGroups": [],
+  "id": "25JkyRd56CnSS7un",
+  "tags": []
+}
